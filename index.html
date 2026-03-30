@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paws & Paths — Dog-Friendly Ireland</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --moss: #2D5016;
+  --moss-light: #3A6B1E;
+  --fern: #5B8C3E;
+  --cream: #F5F0E8;
+  --sand: #E8DFD0;
+  --bark: #4A3728;
+  --bark-light: #6B5344;
+  --amber: #D4922A;
+  --amber-light: #E8A93E;
+  --sky: #7BAFD4;
+  --coral: #D4735B;
+  --white: #FEFCF9;
+  --shadow: rgba(45, 80, 22, 0.12);
+  --shadow-dark: rgba(45, 80, 22, 0.25);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--cream);
+  color: var(--bark);
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ─── Header ─── */
+.header {
+  background: var(--moss);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1000;
+  position: relative;
+  box-shadow: 0 4px 20px var(--shadow-dark);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--amber);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.logo h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.4rem;
+  color: var(--cream);
+  letter-spacing: -0.02em;
+}
+
+.logo h1 span {
+  color: var(--amber-light);
+}
+
+.header-subtitle {
+  color: var(--fern);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: -2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-locate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--amber);
+  color: var(--white);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(212,146,42,0.3);
+}
+
+.btn-locate:hover {
+  background: var(--amber-light);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212,146,42,0.4);
+}
+
+.btn-locate svg { width: 16px; height: 16px; }
+
+.stat-pill {
+  background: rgba(255,255,255,0.12);
+  color: var(--sand);
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ─── Layout ─── */
+.app-layout {
+  display: flex;
+  height: calc(100vh - 64px);
+}
+
+/* ─── Sidebar ─── */
+.sidebar {
+  width: 380px;
+  min-width: 380px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--sand);
+  z-index: 500;
+}
+
+.search-bar {
+  padding: 14px 16px;
+  background: var(--white);
+  border-bottom: 1px solid var(--sand);
+}
+
+.search-input-wrap {
+  position: relative;
+}
+
+.search-input-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--bark-light);
+  opacity: 0.5;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 12px 10px 40px;
+  border: 2px solid var(--sand);
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem;
+  color: var(--bark);
+  background: var(--cream);
+  transition: all 0.2s;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--fern);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(91,140,62,0.12);
+}
+
+.search-input::placeholder { color: var(--bark-light); opacity: 0.5; }
+
+/* ─── Filters ─── */
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--sand);
+  background: var(--white);
+}
+
+.filters::-webkit-scrollbar { display: none; }
+
+.filter-chip {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 1.5px solid var(--sand);
+  border-radius: 20px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--white);
+  color: var(--bark-light);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.filter-chip:hover {
+  border-color: var(--fern);
+  color: var(--moss);
+}
+
+.filter-chip.active {
+  background: var(--moss);
+  color: var(--cream);
+  border-color: var(--moss);
+}
+
+.filter-chip .chip-icon { margin-right: 4px; }
+
+/* ─── Sort bar ─── */
+.sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--cream);
+  font-size: 0.75rem;
+  color: var(--bark-light);
+}
+
+.sort-bar span { font-weight: 600; color: var(--moss); }
+
+.sort-select {
+  border: none;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.75rem;
+  color: var(--bark-light);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+/* ─── Cards ─── */
+.card-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+.card-list::-webkit-scrollbar { width: 6px; }
+.card-list::-webkit-scrollbar-track { background: transparent; }
+.card-list::-webkit-scrollbar-thumb { background: var(--sand); border-radius: 3px; }
+
+.place-card {
+  background: var(--white);
+  border: 1.5px solid var(--sand);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.place-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--fern);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.place-card:hover {
+  border-color: var(--fern);
+  box-shadow: 0 4px 16px var(--shadow);
+  transform: translateY(-1px);
+}
+
+.place-card:hover::before { opacity: 1; }
+
+.place-card.active {
+  border-color: var(--moss);
+  box-shadow: 0 4px 20px var(--shadow-dark);
+}
+
+.place-card.active::before { opacity: 1; background: var(--amber); }
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.card-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1rem;
+  color: var(--bark);
+  line-height: 1.2;
+  flex: 1;
+}
+
+.card-type-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-left: 8px;
+}
+
+.badge-forest { background: #E8F5E0; color: var(--moss); }
+.badge-beach { background: #E0F0F8; color: #2A6B8A; }
+.badge-park { background: #FFF3E0; color: #8B6914; }
+.badge-mountain { background: #F0E8F5; color: #5B3A7A; }
+.badge-walk { background: #FDE8E4; color: var(--coral); }
+.badge-greenway { background: #E0F5F0; color: #1A7A5A; }
+
+.card-county {
+  font-size: 0.75rem;
+  color: var(--bark-light);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-desc {
+  font-size: 0.8rem;
+  color: var(--bark-light);
+  line-height: 1.5;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tag {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--bark-light);
+  font-weight: 500;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.73rem;
+  color: var(--bark-light);
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-item svg { width: 14px; height: 14px; }
+
+.distance-badge {
+  margin-left: auto;
+  background: var(--moss);
+  color: var(--cream);
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* ─── Map ─── */
+.map-container {
+  flex: 1;
+  position: relative;
+}
+
+#map { width: 100%; height: 100%; }
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important;
+  padding: 0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  width: 260px !important;
+}
+
+.popup-inner {
+  padding: 16px;
+}
+
+.popup-inner h3 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.05rem;
+  color: var(--bark);
+  margin-bottom: 4px;
+}
+
+.popup-county {
+  font-size: 0.75rem;
+  color: var(--bark-light);
+  margin-bottom: 8px;
+}
+
+.popup-desc {
+  font-size: 0.8rem;
+  color: var(--bark-light);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.popup-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.popup-tag {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--bark-light);
+  font-weight: 500;
+  font-family: 'Outfit', sans-serif;
+}
+
+.popup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--moss);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  font-family: 'Outfit', sans-serif;
+}
+
+.popup-link:hover { color: var(--amber); }
+
+/* ─── Custom markers ─── */
+.custom-marker {
+  background: var(--moss);
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+  transition: transform 0.2s;
+}
+
+.custom-marker:hover { transform: scale(1.2); }
+
+.custom-marker.beach { background: #2A6B8A; }
+.custom-marker.forest { background: var(--moss); }
+.custom-marker.park { background: var(--amber); }
+.custom-marker.mountain { background: #5B3A7A; }
+.custom-marker.walk { background: var(--coral); }
+.custom-marker.greenway { background: #1A7A5A; }
+
+.user-marker {
+  background: #E83E3E;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 0 6px rgba(232,62,62,0.2), 0 3px 10px rgba(0,0,0,0.3);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(232,62,62,0.2), 0 3px 10px rgba(0,0,0,0.3); }
+  50% { box-shadow: 0 0 0 14px rgba(232,62,62,0.05), 0 3px 10px rgba(0,0,0,0.3); }
+}
+
+/* ─── Loading / Empty ─── */
+.loading-state, .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--bark-light);
+}
+
+.loading-state .spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--sand);
+  border-top-color: var(--moss);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.empty-state p { font-size: 0.88rem; max-width: 240px; }
+
+/* ─── Legend ─── */
+.map-legend {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  background: var(--white);
+  border-radius: 14px;
+  padding: 14px 18px;
+  box-shadow: 0 4px 20px var(--shadow-dark);
+  z-index: 800;
+  font-size: 0.72rem;
+}
+
+.legend-title {
+  font-weight: 700;
+  color: var(--bark);
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+}
+
+.legend-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ─── Mobile ─── */
+@media (max-width: 768px) {
+  .app-layout { flex-direction: column; }
+  .sidebar { 
+    width: 100%; 
+    min-width: 100%; 
+    height: 45vh;
+    border-right: none;
+    border-bottom: 1px solid var(--sand);
+  }
+  .map-container { height: 55vh; }
+  .header-subtitle { display: none; }
+  .stat-pill { display: none; }
+  .map-legend { bottom: 10px; left: 10px; padding: 10px 14px; }
+}
+
+/* ─── Off-leash highlight ─── */
+.off-leash-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #E8F5E0;
+  color: var(--moss);
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🐾</div>
+    <div>
+      <h1>Paws <span>&</span> Paths</h1>
+      <div class="header-subtitle">Dog-Friendly Ireland</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="stat-pill">
+      <span id="countDisplay">0</span> spots across Ireland
+    </div>
+    <button class="btn-locate" id="locateBtn" onclick="getUserLocation()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+      Near Me
+    </button>
+  </div>
+</div>
+
+<div class="app-layout">
+  <div class="sidebar">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" class="search-input" id="searchInput" placeholder="Search parks, walks, beaches..." oninput="filterPlaces()">
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="sort-bar">
+      <div>Showing <span id="visibleCount">0</span> places</div>
+      <select class="sort-select" id="sortSelect" onchange="filterPlaces()">
+        <option value="name">Sort: A–Z</option>
+        <option value="distance">Sort: Nearest</option>
+        <option value="county">Sort: County</option>
+      </select>
+    </div>
+    <div class="card-list" id="cardList"></div>
+  </div>
+  <div class="map-container">
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-title">Location Types</div>
+      <div class="legend-items">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--moss)"></div> Forest</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2A6B8A"></div> Beach</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Park</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#5B3A7A"></div> Mountain</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--coral)"></div> Walk / Trail</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1A7A5A"></div> Greenway</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Dog-Friendly Places Database ───
+// Curated from AllTrails, Discover Ireland, BringFido, Petstop, and local guides
+const places = [
+  // ── Dublin ──
+  { name: "Killiney Hill Park", county: "Dublin", lat: 53.2584, lng: -6.1108, type: "park", difficulty: "Easy", distance: "2.5 km", offLeash: true, description: "Stunning coastal views of Dublin Bay from the obelisk. Popular off-leash spot with winding woodland paths.", tags: ["off-leash", "views", "family-friendly", "café nearby"] },
+  { name: "Howth Cliff Path Loop", county: "Dublin", lat: 53.3796, lng: -6.0654, type: "walk", difficulty: "Moderate", distance: "6 km", offLeash: false, description: "Spectacular coastal cliff walk with views of Lambay Island and Ireland's Eye. Dogs must be on lead.", tags: ["cliffs", "coastal", "scenic", "on-lead"] },
+  { name: "Ticknock Hill", county: "Dublin", lat: 53.2455, lng: -6.2559, type: "forest", difficulty: "Moderate", distance: "10 km", offLeash: true, description: "Forest and mountain trails with 10km of paths. Spectacular views of Dublin and off-leash freedom for dogs.", tags: ["off-leash", "mountain views", "forest trails"] },
+  { name: "Marlay Park", county: "Dublin", lat: 53.2720, lng: -6.2730, type: "park", difficulty: "Easy", distance: "5 km", offLeash: true, description: "Enclosed dog park area with weekend food market. Vast parkland with woodland walks and craft courtyard.", tags: ["off-leash area", "food market", "playground", "parking"] },
+  { name: "Dollymount Strand", county: "Dublin", lat: 53.3697, lng: -6.1506, type: "beach", difficulty: "Easy", distance: "5 km", offLeash: true, description: "Long sandy beach on Bull Island. Dogs welcome off-leash. Great for swimming and running with spectacular city views.", tags: ["off-leash", "swimming", "sandy", "nature reserve"] },
+  { name: "Phoenix Park", county: "Dublin", lat: 53.3559, lng: -6.3298, type: "park", difficulty: "Easy", distance: "11 km", offLeash: true, description: "One of Europe's largest enclosed parks. Deer herds roam free — keep dogs leashed near them. Huge off-leash areas available.", tags: ["off-leash areas", "deer", "historic", "café"] },
+  { name: "Carrickgollogan", county: "Dublin", lat: 53.2336, lng: -6.1403, type: "mountain", difficulty: "Moderate", distance: "4 km", offLeash: true, description: "Quick rewarding climb with panoramic views and an old lead mine chimney at the summit. Coffee cart at weekends.", tags: ["summit views", "off-leash", "weekend coffee cart"] },
+  { name: "Tibradden Mountain", county: "Dublin", lat: 53.2272, lng: -6.2896, type: "mountain", difficulty: "Moderate", distance: "6 km", offLeash: true, description: "Forest and mountain loop through Cruagh and Tibradden woods. Ancient cairn at the summit with magnificent views.", tags: ["forest", "cairn", "Dublin Mountains Way"] },
+  { name: "Memorial Gardens Kilmainham", county: "Dublin", lat: 53.3465, lng: -6.3124, type: "park", difficulty: "Easy", distance: "2 km", offLeash: true, description: "Beautifully maintained WWI memorial with rose gardens, tree-lined walks and extensive off-leash grassy areas.", tags: ["off-leash", "historic", "flat", "city centre"] },
+  { name: "Glasnevin Cemetery & Botanic Gardens", county: "Dublin", lat: 53.3711, lng: -6.2753, type: "park", difficulty: "Easy", distance: "3 km", offLeash: false, description: "Ireland's National Cemetery with fascinating history plus adjoining Botanic Gardens. Dogs on lead.", tags: ["historic", "on-lead", "educational"] },
+  { name: "Fairy Castle (Three Rock)", county: "Dublin", lat: 53.2348, lng: -6.2399, type: "mountain", difficulty: "Moderate", distance: "7 km", offLeash: true, description: "Walk from Kilmashogue through forest to the highest point of the Dublin Mountains. Panoramic city views.", tags: ["summit", "forest road", "off-leash", "views"] },
+
+  // ── Wicklow ──
+  { name: "Glendalough Valley", county: "Wicklow", lat: 53.0118, lng: -6.3296, type: "walk", difficulty: "Easy–Moderate", distance: "3–10 km", offLeash: false, description: "Stunning glacial valley with upper and lower lakes, monastic ruins, and varied trails from gentle lakeside strolls to challenging ridge walks.", tags: ["lakes", "ruins", "varied trails", "visitor centre"] },
+  { name: "Lough Bray", county: "Wicklow", lat: 53.1780, lng: -6.2950, type: "mountain", difficulty: "Moderate", distance: "5 km", offLeash: true, description: "Magical moorland walk to two black lakes nestled in the Wicklow Mountains. Stream crossings required.", tags: ["lakes", "moorland", "off-leash", "wild swimming"] },
+  { name: "Wicklow Mountains National Park", county: "Wicklow", lat: 53.0750, lng: -6.3290, type: "mountain", difficulty: "Varied", distance: "Varied", offLeash: false, description: "Ireland's largest national park with countless trails. Dogs on lead required in most areas due to wildlife.", tags: ["national park", "on-lead", "varied terrain"] },
+  { name: "Kindlestown Woods", county: "Wicklow", lat: 53.1582, lng: -6.0948, type: "forest", difficulty: "Easy", distance: "3 km", offLeash: true, description: "Hidden gem just off the M50. Short walk to viewpoint or longer perimeter walk. Peaceful woodland trails.", tags: ["hidden gem", "off-leash", "quiet", "viewpoint"] },
+  { name: "Ballynultagh Gap", county: "Wicklow", lat: 53.1140, lng: -6.3710, type: "mountain", difficulty: "Hard", distance: "14 km", offLeash: true, description: "Challenging circular route through Black Hill and Mullaghcleevaun. Top-rated dog-friendly trail on AllTrails.", tags: ["challenging", "remote", "off-leash", "summit"] },
+
+  // ── Cork ──
+  { name: "Fitzgerald Park", county: "Cork", lat: 51.8951, lng: -8.4928, type: "park", difficulty: "Easy", distance: "2 km", offLeash: false, description: "Elegant 18-acre city park with sculptures, a waterlily pond, ornamental fountain and tree-lined walks.", tags: ["city park", "sculptures", "café", "family-friendly"] },
+  { name: "Gougane Barra Forest Park", county: "Cork", lat: 51.8500, lng: -9.4880, type: "forest", difficulty: "Easy–Moderate", distance: "2–6 km", offLeash: false, description: "Magical 339-acre forest park with lakeside walks in the Sheehy Mountains. Chapel on the island is iconic.", tags: ["forest", "lake", "chapel", "wild scenery"] },
+  { name: "Baltimore Beacon Walk", county: "Cork", lat: 51.4790, lng: -9.3790, type: "walk", difficulty: "Easy", distance: "2 km", offLeash: false, description: "Coastal trail on the Wild Atlantic Way to a whitewashed beacon guarding the harbour entrance.", tags: ["coastal", "Wild Atlantic Way", "on-lead", "short"] },
+
+  // ── Kerry ──
+  { name: "Muckross Lake Loop", county: "Kerry", lat: 51.9830, lng: -9.5020, type: "walk", difficulty: "Moderate", distance: "14 km", offLeash: false, description: "Grand loop through Killarney National Park passing Muckross House, three lakes, Old Weir Bridge and a 400-year-old yew tree.", tags: ["lakeside", "national park", "historic", "long walk"] },
+  { name: "Beale Strand", county: "Kerry", lat: 52.5890, lng: -9.7270, type: "beach", difficulty: "Easy", distance: "5 km", offLeash: true, description: "Miles of sandy shore with forest coastline. One of Kerry's best beaches for dogs, with views across to Clare.", tags: ["off-leash", "sandy", "spacious", "quiet"] },
+
+  // ── Galway ──
+  { name: "Connemara National Park", county: "Galway", lat: 53.5530, lng: -9.9440, type: "mountain", difficulty: "Moderate", distance: "3–7 km", offLeash: false, description: "2000 hectares of rolling grasslands, forests and mountains. Free visitor centre at the Diamond Hill trailhead.", tags: ["national park", "Diamond Hill", "free entry", "varied trails"] },
+  { name: "Rinville Park", county: "Galway", lat: 53.2600, lng: -8.8800, type: "park", difficulty: "Easy", distance: "3 km", offLeash: true, description: "Lovely coastal park near Oranmore with woodland trails, a pebble beach, and views across Galway Bay.", tags: ["off-leash", "coastal", "playground", "parking"] },
+
+  // ── Clare ──
+  { name: "Cliffs of Moher Trails", county: "Clare", lat: 52.9719, lng: -9.4265, type: "walk", difficulty: "Easy–Moderate", distance: "2–8 km", offLeash: false, description: "Iconic cliff trails along the Wild Atlantic Way. Multiple routes of varying length with spectacular ocean views.", tags: ["cliffs", "Wild Atlantic Way", "on-lead", "iconic"] },
+
+  // ── Limerick ──
+  { name: "Lough Gur Lakeshore Park", county: "Limerick", lat: 52.5190, lng: -8.5280, type: "walk", difficulty: "Easy", distance: "4 km", offLeash: false, description: "Lakeside trails around Ireland's oldest stone. Area of major historical and archaeological significance.", tags: ["lakeside", "historic", "family-friendly", "visitor centre"] },
+
+  // ── Kilkenny ──
+  { name: "Castlemorris Wood Loop", county: "Kilkenny", lat: 52.6540, lng: -7.2510, type: "forest", difficulty: "Easy", distance: "5 km", offLeash: true, description: "Popular 5km loop through mixed woodland. Well-maintained paths, great for a relaxed walk with your dog.", tags: ["woodland", "off-leash", "well-maintained", "easy"] },
+
+  // ── Kildare ──
+  { name: "Donadea Forest Park", county: "Kildare", lat: 53.3530, lng: -6.7770, type: "forest", difficulty: "Easy", distance: "3–8 km", offLeash: false, description: "243 hectares of mixed woodland with multiple trails. The Aylmer Loop (4.5km) is the most popular route.", tags: ["woodland", "castle ruins", "lake", "on-lead"] },
+
+  // ── Laois ──
+  { name: "Glenbarrow Waterfall Loop", county: "Laois", lat: 53.0560, lng: -7.6810, type: "walk", difficulty: "Easy–Moderate", distance: "7 km", offLeash: true, description: "Beautiful circular route to a three-tiered waterfall via a historic water mill. Spectacular bluebells in late spring.", tags: ["waterfall", "bluebells", "Slieve Bloom", "off-leash"] },
+
+  // ── Meath / Westmeath ──
+  { name: "Royal Canal Greenway (Maynooth)", county: "Kildare", lat: 53.3852, lng: -6.5903, type: "greenway", difficulty: "Easy", distance: "12 km", offLeash: false, description: "Flat towpath walk along the Royal Canal from Maynooth to Kilcock. Peaceful, paved, and perfect for dogs who prefer flat surfaces.", tags: ["flat", "canal", "paved", "pushchair-friendly"] },
+
+  // ── Donegal ──
+  { name: "Slieve League Cliffs", county: "Donegal", lat: 54.6366, lng: -8.6863, type: "mountain", difficulty: "Hard", distance: "5 km", offLeash: false, description: "Among the highest sea cliffs in Europe. Dramatic coastal views. Dogs on lead for safety near cliff edges.", tags: ["cliffs", "dramatic", "challenging", "on-lead"] },
+
+  // ── Waterford ──
+  { name: "Ardmore Cliff Walk", county: "Waterford", lat: 51.9490, lng: -7.7270, type: "walk", difficulty: "Easy", distance: "5 km", offLeash: false, description: "Gorgeous cliff walk along the Waterford coast with views of ancient ruins, beaches, and the Celtic Sea.", tags: ["cliff walk", "ruins", "coastal", "on-lead"] },
+
+  // ── Wexford ──
+  { name: "Curracloe Beach", county: "Wexford", lat: 52.3870, lng: -6.3580, type: "beach", difficulty: "Easy", distance: "5+ km", offLeash: true, description: "Famous long sandy beach (Saving Private Ryan filming location). Ideal for dogs to run free on miles of sand.", tags: ["off-leash", "sandy", "famous", "spacious"] },
+
+  // ── Longford ──
+  { name: "Saint's Island Walk", county: "Longford", lat: 53.6320, lng: -7.9530, type: "walk", difficulty: "Easy", distance: "2 km", offLeash: true, description: "Peaceful causeway walk to an ancient monastery on Lough Ree. Remote and tranquil — perfect for dogs who love to explore.", tags: ["island", "historic", "peaceful", "off-leash"] },
+
+  // ── Cavan ──
+  { name: "Cavan Burren Park", county: "Cavan", lat: 54.1650, lng: -7.8150, type: "walk", difficulty: "Easy", distance: "2–5 km", offLeash: false, description: "Five unique walking trails through an ancient glacial landscape with megalithic tombs. Free visitor centre.", tags: ["geology", "ancient", "varied trails", "free entry"] },
+
+  // ── Tipperary ──
+  { name: "Portumna Forest Park", county: "Galway/Tipperary", lat: 53.0880, lng: -8.2180, type: "forest", difficulty: "Easy–Moderate", distance: "5–10 km", offLeash: false, description: "Four walking trails from woodland loops to Lough Derg shore. The Bonaveen Trail has the best lake views.", tags: ["lakeside", "forest", "bird watching", "on-lead"] },
+
+  // ── Northern Ireland ──
+  { name: "Giant's Causeway Coastal Path", county: "Antrim", lat: 55.2408, lng: -6.5116, type: "walk", difficulty: "Moderate", distance: "12 km", offLeash: false, description: "UNESCO World Heritage coastal walk along basalt columns and dramatic cliffs. Dogs on leads welcome.", tags: ["UNESCO", "coastal", "basalt columns", "iconic"] },
+  { name: "Murlough Nature Reserve", county: "Down", lat: 54.2280, lng: -5.8430, type: "beach", difficulty: "Easy", distance: "4 km", offLeash: false, description: "Ireland's first nature reserve with dune boardwalks, beach walks, and Mourne Mountain views. Some seasonal restrictions.", tags: ["nature reserve", "dunes", "Mournes view", "National Trust"] },
+  { name: "Tollymore Forest Park", county: "Down", lat: 54.2140, lng: -5.9350, type: "forest", difficulty: "Easy–Moderate", distance: "3–10 km", offLeash: false, description: "Stunning forest along the Shimna River in the Mournes. Well-signposted trails with bridges and follies.", tags: ["river walks", "Mournes", "well-signposted", "picnic areas"] },
+  { name: "Portstewart Strand", county: "Derry", lat: 55.1775, lng: -6.7290, type: "beach", difficulty: "Easy", distance: "3 km", offLeash: true, description: "Golden sands managed by the National Trust. Cars can park on the beach. Great for long dog walks with ocean views.", tags: ["off-leash", "National Trust", "golden sands", "parking on beach"] },
+  { name: "Slieve Donard", county: "Down", lat: 54.1800, lng: -5.9210, type: "mountain", difficulty: "Hard", distance: "9 km", offLeash: true, description: "Northern Ireland's highest peak. Challenging but rewarding climb with incredible views of the Mourne Mountains.", tags: ["summit", "challenging", "Mournes", "off-leash"] },
+  { name: "Big Dog Forest Walk", county: "Fermanagh", lat: 54.2100, lng: -7.8400, type: "forest", difficulty: "Easy", distance: "3 km", offLeash: false, description: "Short upland walk in the Cuilcagh Lakelands UNESCO Geopark. Part of County Fermanagh's best landscapes.", tags: ["geopark", "upland", "short walk", "scenic"] },
+  { name: "Benone Strand", county: "Derry", lat: 55.1610, lng: -6.9050, type: "beach", difficulty: "Easy", distance: "3+ km", offLeash: true, description: "Long sandy beach with dune system. Quieter alternative to Portstewart with excellent dog-walking space.", tags: ["off-leash", "sandy", "quiet", "dunes"] },
+
+  // ── More Dublin & surrounds ──
+  { name: "Corkagh Park", county: "Dublin", lat: 53.3190, lng: -6.3980, type: "park", difficulty: "Easy", distance: "3 km", offLeash: true, description: "Large park in Clondalkin with an enclosed dog park, fishing lakes, and a pet farm. Great for socialisation.", tags: ["enclosed dog park", "pet farm", "lakes", "parking"] },
+  { name: "Dalkey Hill", county: "Dublin", lat: 53.2680, lng: -6.1010, type: "park", difficulty: "Easy", distance: "2 km", offLeash: true, description: "Neighbouring Killiney Hill with panoramic bay views. Quieter than Killiney with interesting quarry landscape.", tags: ["off-leash", "views", "quarry", "quiet"] },
+  { name: "Kilmashogue Forest", county: "Dublin", lat: 53.2440, lng: -6.2570, type: "forest", difficulty: "Easy–Moderate", distance: "4 km", offLeash: true, description: "Gateway to the Dublin Mountains Way. Gravel forest roads with panoramic city views. Links to Fairy Castle trail.", tags: ["forest", "off-leash", "mountain views", "connector trail"] },
+
+  // ── Wild Atlantic Way ──
+  { name: "Bray to Greystones Cliff Walk", county: "Wicklow", lat: 53.2020, lng: -6.0960, type: "walk", difficulty: "Easy", distance: "6 km", offLeash: false, description: "Iconic coastal cliff walk between two towns along the DART line. Train back makes it perfect for a one-way walk.", tags: ["coastal", "DART accessible", "one-way", "on-lead"] },
+];
+
+// ─── App State ───
+let map, userLat = null, userLng = null, markers = [], activeCardId = null;
+
+const typeConfig = {
+  forest:   { icon: '🌲', badge: 'badge-forest', label: 'Forest' },
+  beach:    { icon: '🏖️', badge: 'badge-beach', label: 'Beach' },
+  park:     { icon: '🌳', badge: 'badge-park', label: 'Park' },
+  mountain: { icon: '⛰️', badge: 'badge-mountain', label: 'Mountain' },
+  walk:     { icon: '🥾', badge: 'badge-walk', label: 'Walk / Trail' },
+  greenway: { icon: '🚶', badge: 'badge-greenway', label: 'Greenway' }
+};
+
+// ─── Init Map ───
+function initMap() {
+  map = L.map('map', { zoomControl: false }).setView([53.5, -7.5], 7);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom: 19
+  }).addTo(map);
+}
+
+// ─── Render Filters ───
+function renderFilters() {
+  const types = ['all', ...Object.keys(typeConfig), 'off-leash'];
+  const labels = { all: '🗺️ All', 'off-leash': '🐕 Off-Leash', ...Object.fromEntries(Object.entries(typeConfig).map(([k,v]) => [k, `${v.icon} ${v.label}`])) };
+  document.getElementById('filters').innerHTML = types.map(t => 
+    `<button class="filter-chip ${t === 'all' ? 'active' : ''}" data-filter="${t}" onclick="toggleFilter(this)">${labels[t]}</button>`
+  ).join('');
+}
+
+let activeFilters = new Set(['all']);
+
+function toggleFilter(el) {
+  const filter = el.dataset.filter;
+  if (filter === 'all') {
+    activeFilters = new Set(['all']);
+  } else {
+    activeFilters.delete('all');
+    if (activeFilters.has(filter)) activeFilters.delete(filter);
+    else activeFilters.add(filter);
+    if (activeFilters.size === 0) activeFilters.add('all');
+  }
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    c.classList.toggle('active', activeFilters.has(c.dataset.filter));
+  });
+  filterPlaces();
+}
+
+// ─── Distance Calc ───
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ─── Filter & Render ───
+function filterPlaces() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+
+  let filtered = places.filter(p => {
+    const matchesSearch = !query || 
+      p.name.toLowerCase().includes(query) ||
+      p.county.toLowerCase().includes(query) ||
+      p.type.toLowerCase().includes(query) ||
+      p.tags.some(t => t.toLowerCase().includes(query)) ||
+      p.description.toLowerCase().includes(query);
+
+    let matchesFilter = activeFilters.has('all');
+    if (!matchesFilter) {
+      if (activeFilters.has(p.type)) matchesFilter = true;
+      if (activeFilters.has('off-leash') && p.offLeash) matchesFilter = true;
+    }
+    return matchesSearch && matchesFilter;
+  });
+
+  // Add distances
+  filtered.forEach(p => {
+    p._dist = (userLat !== null) ? haversine(userLat, userLng, p.lat, p.lng) : null;
+  });
+
+  // Sort
+  if (sort === 'distance' && userLat !== null) {
+    filtered.sort((a, b) => a._dist - b._dist);
+  } else if (sort === 'county') {
+    filtered.sort((a, b) => a.county.localeCompare(b.county) || a.name.localeCompare(b.name));
+  } else {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  renderCards(filtered);
+  renderMarkers(filtered);
+  document.getElementById('visibleCount').textContent = filtered.length;
+  document.getElementById('countDisplay').textContent = places.length;
+}
+
+function renderCards(list) {
+  const container = document.getElementById('cardList');
+  if (list.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🐾</div><p>No spots found. Try a different search or filter!</p></div>`;
+    return;
+  }
+  container.innerHTML = list.map((p, i) => {
+    const cfg = typeConfig[p.type] || typeConfig.walk;
+    const distHtml = p._dist !== null ? `<div class="distance-badge">${p._dist < 1 ? (p._dist*1000).toFixed(0) + ' m' : p._dist.toFixed(1) + ' km'}</div>` : '';
+    return `
+      <div class="place-card" data-idx="${i}" onclick="selectPlace(${p.lat}, ${p.lng}, ${i})">
+        <div class="card-top">
+          <div class="card-name">${p.name}</div>
+          <div class="card-type-badge ${cfg.badge}">${cfg.icon} ${cfg.label}</div>
+        </div>
+        <div class="card-county">📍 Co. ${p.county}</div>
+        <div class="card-desc">${p.description}</div>
+        <div class="card-tags">
+          ${p.offLeash ? '<span class="off-leash-badge">🐕 Off-leash</span>' : ''}
+          ${p.tags.slice(0, 3).map(t => `<span class="tag">${t}</span>`).join('')}
+        </div>
+        <div class="card-meta">
+          <div class="meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            ${p.difficulty}
+          </div>
+          <div class="meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            ${p.distance}
+          </div>
+          ${distHtml}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderMarkers(list) {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  list.forEach((p, i) => {
+    const cfg = typeConfig[p.type] || typeConfig.walk;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="custom-marker ${p.type}">${cfg.icon}</div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+    });
+    const m = L.marker([p.lat, p.lng], { icon }).addTo(map);
+    m.bindPopup(`
+      <div class="popup-inner">
+        <h3>${p.name}</h3>
+        <div class="popup-county">📍 Co. ${p.county} · ${p.difficulty} · ${p.distance}</div>
+        <div class="popup-desc">${p.description}</div>
+        <div class="popup-tags">
+          ${p.offLeash ? '<span class="popup-tag">🐕 Off-leash</span>' : ''}
+          ${p.tags.slice(0, 4).map(t => `<span class="popup-tag">${t}</span>`).join('')}
+        </div>
+        <a class="popup-link" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank">
+          Get Directions →
+        </a>
+      </div>
+    `, { maxWidth: 280 });
+    m.on('click', () => highlightCard(i));
+    markers.push(m);
+  });
+}
+
+function selectPlace(lat, lng, idx) {
+  map.flyTo([lat, lng], 13, { duration: 0.8 });
+  markers[idx]?.openPopup();
+  highlightCard(idx);
+}
+
+function highlightCard(idx) {
+  document.querySelectorAll('.place-card').forEach(c => c.classList.remove('active'));
+  const card = document.querySelector(`.place-card[data-idx="${idx}"]`);
+  if (card) {
+    card.classList.add('active');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+// ─── Geolocation ───
+function getUserLocation() {
+  const btn = document.getElementById('locateBtn');
+  btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0"></div> Locating...';
+  
+  if (!navigator.geolocation) {
+    btn.innerHTML = 'Not supported';
+    return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      userLat = pos.coords.latitude;
+      userLng = pos.coords.longitude;
+      
+      // Add user marker
+      const userIcon = L.divIcon({ className: '', html: '<div class="user-marker"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+      L.marker([userLat, userLng], { icon: userIcon }).addTo(map).bindPopup('<div class="popup-inner"><h3>You are here! 📍</h3></div>');
+      
+      // Switch sort to distance
+      document.getElementById('sortSelect').value = 'distance';
+      map.flyTo([userLat, userLng], 11, { duration: 1.2 });
+      
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg> Located!`;
+      setTimeout(() => {
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg> Near Me`;
+      }, 2000);
+      
+      filterPlaces();
+    },
+    (err) => {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg> Near Me`;
+      alert('Could not get your location. Please enable location access in your browser settings.');
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+// ─── Boot ───
+initMap();
+renderFilters();
+filterPlaces();
+</script>
+</body>
+</html>
